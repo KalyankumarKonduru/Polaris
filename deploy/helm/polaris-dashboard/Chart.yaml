@@ -1,0 +1,16 @@
+apiVersion: v2
+name: polaris-dashboard
+description: Web dashboard and REST API gateway for Polaris autoscaler
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+maintainers:
+  - name: kalyankumarkonduru
+keywords:
+  - polaris
+  - dashboard
+  - autoscaler
+  - kubernetes
+home: https://github.com/kalyankumarkonduru/polaris
+sources:
+  - https://github.com/kalyankumarkonduru/polaris

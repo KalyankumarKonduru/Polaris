@@ -1,0 +1,38 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/kalyankumarkonduru/polaris-dashboard
+  pullPolicy: IfNotPresent
+  tag: ""  # Defaults to appVersion
+
+nameOverride: ""
+fullnameOverride: ""
+
+service:
+  type: ClusterIP
+  port: 3000
+
+# Gateway configuration
+gateway:
+  # gRPC address of the Polaris API server
+  grpcAddr: "polaris-apiserver:9090"
+  # REST gateway listen port (internal)
+  port: 8091
+
+# Demo mode configuration
+demo:
+  enabled: false
+  pattern: "daily"
+  speed: 50
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -1,0 +1,56 @@
+# Makefile.demo — Build and run targets for the Polaris demo dashboard.
+# Separate from the main Makefile to avoid modifying existing build targets.
+
+.PHONY: demo demo-build demo-stop demo-web demo-clean
+
+DEMO_BIN     := bin/allinone
+DASHBOARD_BIN := bin/dashboard
+WEB_DIR      := web
+STATIC_DIR   := internal/dashboard/static
+
+# Build the Next.js static export
+demo-web:
+	@echo "==> Building Next.js dashboard..."
+	cd $(WEB_DIR) && npm install && npm run build
+	@echo "==> Copying static files..."
+	rm -rf $(STATIC_DIR)
+	cp -r $(WEB_DIR)/out $(STATIC_DIR)
+
+# Build the all-in-one Go binary
+demo-build: demo-web
+	@echo "==> Building all-in-one demo binary..."
+	go build -o $(DEMO_BIN) ./cmd/allinone
+	@echo "==> Built $(DEMO_BIN)"
+
+# Build the standalone dashboard binary
+dashboard-build: demo-web
+	@echo "==> Building dashboard binary..."
+	go build -o $(DASHBOARD_BIN) ./cmd/dashboard
+	@echo "==> Built $(DASHBOARD_BIN)"
+
+# Run the all-in-one demo
+demo: demo-build
+	@echo "==> Starting Polaris demo..."
+	./$(DEMO_BIN) --pattern=daily --speed=50
+
+# Run with spike pattern
+demo-spike: demo-build
+	./$(DEMO_BIN) --pattern=spike --speed=10
+
+# Run with weekend pattern
+demo-weekend: demo-build
+	./$(DEMO_BIN) --pattern=weekend --speed=50
+
+# Stop any running demo
+demo-stop:
+	@echo "==> Stopping demo processes..."
+	-pkill -f "bin/allinone" 2>/dev/null || true
+	-pkill -f "bin/dashboard" 2>/dev/null || true
+	@echo "==> Done."
+
+# Clean demo artifacts
+demo-clean:
+	rm -rf $(DEMO_BIN) $(DASHBOARD_BIN)
+	rm -rf $(STATIC_DIR)
+	rm -rf $(WEB_DIR)/out $(WEB_DIR)/.next $(WEB_DIR)/node_modules
+	@echo "==> Demo artifacts cleaned."
