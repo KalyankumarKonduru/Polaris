@@ -1,0 +1,380 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.20.1
+  name: scalingpolicies.autoscaling.polaris.io
+spec:
+  group: autoscaling.polaris.io
+  names:
+    kind: ScalingPolicy
+    listKind: ScalingPolicyList
+    plural: scalingpolicies
+    singular: scalingpolicy
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.targetRef.name
+      name: Target
+      type: string
+    - jsonPath: .spec.minReplicas
+      name: Min
+      type: integer
+    - jsonPath: .spec.maxReplicas
+      name: Max
+      type: integer
+    - jsonPath: .status.currentReplicas
+      name: Current
+      type: integer
+    - jsonPath: .status.desiredReplicas
+      name: Desired
+      type: integer
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: ScalingPolicy is the Schema for the scalingpolicies API.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: spec defines the desired state of ScalingPolicy.
+            properties:
+              costOptimization:
+                description: costOptimization configures GCP cost-aware node pool
+                  selection.
+                properties:
+                  maxSpotPercentage:
+                    default: 50
+                    description: maxSpotPercentage is the maximum percentage of replicas
+                      that can run on spot instances.
+                    maximum: 100
+                    minimum: 0
+                    type: integer
+                  preferSpot:
+                    description: preferSpot indicates whether to prefer spot/preemptible
+                      instances.
+                    type: boolean
+                type: object
+              maxReplicas:
+                description: maxReplicas is the upper bound for replicas.
+                format: int32
+                minimum: 1
+                type: integer
+              minReplicas:
+                default: 1
+                description: minReplicas is the lower bound for replicas. Defaults
+                  to 1.
+                format: int32
+                minimum: 0
+                type: integer
+              policies:
+                description: policies configures scaling behavior constraints.
+                properties:
+                  cooldownSeconds:
+                    default: 300
+                    description: cooldownSeconds is the minimum time between scaling
+                      actions.
+                    type: integer
+                  maxScaleDownPercent:
+                    default: 50
+                    description: maxScaleDownPercent caps scale-down as a percentage
+                      of current replicas per cycle.
+                    type: integer
+                  maxScaleUpPercent:
+                    default: 100
+                    description: maxScaleUpPercent caps scale-up as a percentage of
+                      current replicas per cycle.
+                    type: integer
+                  schedules:
+                    description: schedules defines time-based scaling overrides.
+                    items:
+                      description: SchedulePolicy defines a time-based scaling override.
+                      properties:
+                        cron:
+                          description: cron is a standard cron expression defining
+                            when this schedule is active.
+                          type: string
+                        duration:
+                          description: duration is how long this schedule stays active
+                            after triggering (e.g., "2h").
+                          type: string
+                        maxReplicas:
+                          description: maxReplicas optionally overrides the maximum
+                            replica count during this schedule.
+                          format: int32
+                          type: integer
+                        minReplicas:
+                          description: minReplicas overrides the minimum replica count
+                            during this schedule.
+                          format: int32
+                          type: integer
+                        name:
+                          description: name is a human-readable identifier for this
+                            schedule.
+                          type: string
+                      required:
+                      - cron
+                      - minReplicas
+                      - name
+                      type: object
+                    type: array
+                type: object
+              prediction:
+                description: prediction configures predictive scaling via Holt-Winters
+                  forecasting.
+                properties:
+                  enabled:
+                    description: enabled turns on Holt-Winters predictive scaling.
+                    type: boolean
+                  horizonMinutes:
+                    default: 15
+                    description: horizonMinutes is how far ahead to forecast.
+                    minimum: 1
+                    type: integer
+                  lookbackDays:
+                    default: 14
+                    description: lookbackDays is the number of historical days to
+                      use for training.
+                    minimum: 1
+                    type: integer
+                  seasonLength:
+                    default: 24
+                    description: seasonLength is the seasonal period in hours for
+                      Holt-Winters.
+                    type: integer
+                required:
+                - enabled
+                type: object
+              signals:
+                description: signals defines the signal sources for scaling decisions.
+                items:
+                  description: SignalConfig defines a single signal source for scaling
+                    decisions.
+                  properties:
+                    consumerGroup:
+                      description: consumerGroup is the Kafka consumer group to monitor
+                        lag for.
+                      type: string
+                    jsonPath:
+                      description: jsonPath is a JSONPath expression to extract the
+                        metric value from an HTTP response.
+                      type: string
+                    query:
+                      description: query is the PromQL query for prometheus signal
+                        type.
+                      type: string
+                    source:
+                      description: source is the queue system identifier (e.g., kafka,
+                        sqs).
+                      type: string
+                    targetDepth:
+                      description: targetDepth is the target queue depth (used with
+                        queue signal type).
+                      format: int64
+                      type: integer
+                    targetValue:
+                      description: targetValue is the target metric value for scaling
+                        (used with prometheus/http).
+                      type: number
+                    topic:
+                      description: topic is the queue topic name.
+                      type: string
+                    type:
+                      description: type is the signal source type (prometheus, queue,
+                        http).
+                      enum:
+                      - prometheus
+                      - queue
+                      - http
+                      type: string
+                    url:
+                      description: url is the HTTP endpoint for http signal type.
+                      type: string
+                    weight:
+                      default: 1
+                      description: weight is the relative importance of this signal
+                        in aggregation (0-1).
+                      maximum: 1
+                      minimum: 0
+                      type: number
+                  required:
+                  - type
+                  - weight
+                  type: object
+                minItems: 1
+                type: array
+              targetRef:
+                description: targetRef points to the target resource to scale.
+                properties:
+                  apiVersion:
+                    description: apiVersion is the API version of the target resource.
+                    minLength: 1
+                    type: string
+                  kind:
+                    description: kind is the kind of the target resource.
+                    minLength: 1
+                    type: string
+                  name:
+                    description: name is the name of the target resource.
+                    minLength: 1
+                    type: string
+                required:
+                - apiVersion
+                - kind
+                - name
+                type: object
+            required:
+            - maxReplicas
+            - signals
+            - targetRef
+            type: object
+          status:
+            description: status defines the observed state of ScalingPolicy.
+            properties:
+              activeSignals:
+                description: activeSignals reports the current state of each configured
+                  signal.
+                items:
+                  description: SignalStatus reports the current value of a signal.
+                  properties:
+                    currentValue:
+                      description: currentValue is the most recently observed signal
+                        value.
+                      type: number
+                    error:
+                      description: error contains the last error message if the signal
+                        is unhealthy.
+                      type: string
+                    healthy:
+                      description: healthy indicates whether the signal is reporting
+                        normally.
+                      type: boolean
+                    name:
+                      description: name is a human-readable identifier (query, topic,
+                        or url).
+                      type: string
+                    type:
+                      description: type is the signal source type.
+                      enum:
+                      - prometheus
+                      - queue
+                      - http
+                      type: string
+                  required:
+                  - currentValue
+                  - healthy
+                  - name
+                  - type
+                  type: object
+                type: array
+              conditions:
+                description: conditions represent the current state of the ScalingPolicy
+                  resource.
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              costPerHour:
+                description: costPerHour is the estimated cost per hour for the current
+                  configuration.
+                type: string
+              currentReplicas:
+                description: currentReplicas is the current number of replicas of
+                  the target.
+                format: int32
+                type: integer
+              desiredReplicas:
+                description: desiredReplicas is the desired number of replicas computed
+                  by the controller.
+                format: int32
+                type: integer
+              lastScaleTime:
+                description: lastScaleTime is the last time the controller scaled
+                  the target.
+                format: date-time
+                type: string
+              predictedLoad:
+                description: predictedLoad is the forecasted load value from the prediction
+                  engine.
+                type: number
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

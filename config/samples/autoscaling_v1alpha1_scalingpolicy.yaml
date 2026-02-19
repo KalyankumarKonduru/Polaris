@@ -1,0 +1,52 @@
+apiVersion: autoscaling.polaris.io/v1alpha1
+kind: ScalingPolicy
+metadata:
+  labels:
+    app.kubernetes.io/name: polaris
+    app.kubernetes.io/managed-by: kustomize
+  name: web-api-scaler
+  namespace: default
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: web-api
+  minReplicas: 2
+  maxReplicas: 50
+  signals:
+    - type: prometheus
+      query: 'sum(rate(http_requests_total{service="web-api"}[5m]))'
+      targetValue: 1000
+      weight: 0.6
+    - type: queue
+      source: kafka
+      topic: orders
+      consumerGroup: order-processor
+      targetDepth: 100
+      weight: 0.3
+    - type: http
+      url: "http://load-predictor:8080/api/v1/load"
+      jsonPath: "$.currentLoad"
+      targetValue: 0.75
+      weight: 0.1
+  prediction:
+    enabled: true
+    lookbackDays: 14
+    horizonMinutes: 15
+    seasonLength: 24
+  costOptimization:
+    preferSpot: true
+    maxSpotPercentage: 60
+  policies:
+    cooldownSeconds: 180
+    maxScaleUpPercent: 100
+    maxScaleDownPercent: 30
+    schedules:
+      - name: business-hours
+        cron: "0 8 * * 1-5"
+        duration: "10h"
+        minReplicas: 10
+      - name: weekend-low
+        cron: "0 0 * * 0,6"
+        duration: "24h"
+        minReplicas: 3

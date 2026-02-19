@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "polaris.fullname" . }}-config
+  labels:
+    {{- include "polaris.labels" . | nindent 4 }}
+data:
+  prometheus-endpoint: {{ .Values.prometheus.endpoint | quote }}
+  log-level: {{ .Values.logLevel | quote }}
+  {{- if .Values.postgres.dsn }}
+  postgres-dsn: {{ .Values.postgres.dsn | quote }}
+  {{- end }}
+  {{- if .Values.gcp.projectID }}
+  gcp-project-id: {{ .Values.gcp.projectID | quote }}
+  {{- end }}
+  {{- if .Values.otel.endpoint }}
+  otel-endpoint: {{ .Values.otel.endpoint | quote }}
+  {{- end }}

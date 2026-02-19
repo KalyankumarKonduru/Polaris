@@ -1,0 +1,17 @@
+apiVersion: v2
+name: polaris
+description: Enterprise Kubernetes Autoscaler
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+maintainers:
+  - name: kalyankumarkonduru
+keywords:
+  - autoscaler
+  - kubernetes
+  - scaling
+  - hpa
+  - predictive-scaling
+home: https://github.com/kalyankumarkonduru/polaris
+sources:
+  - https://github.com/kalyankumarkonduru/polaris

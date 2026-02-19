@@ -1,0 +1,95 @@
+# -- Global settings
+nameOverride: ""
+fullnameOverride: ""
+
+# -- Controller settings
+controller:
+  replicaCount: 3
+  image:
+    repository: ghcr.io/kalyankumarkonduru/polaris-controller
+    tag: latest
+    pullPolicy: IfNotPresent
+  resources:
+    limits:
+      cpu: 500m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# -- API server settings
+apiserver:
+  replicaCount: 2
+  image:
+    repository: ghcr.io/kalyankumarkonduru/polaris-apiserver
+    tag: latest
+    pullPolicy: IfNotPresent
+  resources:
+    limits:
+      cpu: 500m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+  service:
+    type: ClusterIP
+    port: 9090
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# -- Prometheus configuration
+prometheus:
+  endpoint: http://prometheus:9090
+
+# -- PostgreSQL connection string for the event store
+postgres:
+  dsn: ""
+
+# -- GCP configuration for cost optimization
+gcp:
+  projectID: ""
+
+# -- OpenTelemetry configuration
+otel:
+  endpoint: ""
+
+# -- Leader election for the controller
+leaderElection:
+  enabled: true
+
+# -- Log level (debug, info, error)
+logLevel: info
+
+# -- ServiceAccount configuration
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+# -- Image pull secrets for private registries
+imagePullSecrets: []
+
+# -- Pod-level security context
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+# -- Container-level security context
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+# -- Prometheus Operator ServiceMonitor
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  scrapeTimeout: 10s
+  additionalLabels: {}
